@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useChat } from "@ai-sdk/react"
 import React, { useMemo } from 'react'
-import { useConversations } from '../hooks/use-conversation';
+import { useBranchConversation, useConversations } from '../hooks/use-conversation';
 import { queryKeys } from '../libs/query-keys';
 import { toast } from 'sonner';
 import { ChatEmpty } from '@/features/conversation/components/chat-empty';
@@ -58,6 +58,7 @@ export const ConversationView = ({ conversationId, initialMessages }: Conversati
     const title =
     conversations?.find((item) => item.id === Number(conversationId))?.title ?? "Chat";
     const isSending = status === "submitted" || status === "streaming";
+    const branchConversation = useBranchConversation(Number(conversationId));
 
     return (
         <div className="flex h-full min-h-0 flex-1 flex-col">
@@ -78,6 +79,10 @@ export const ConversationView = ({ conversationId, initialMessages }: Conversati
                         clearError();
                         void regenerate();
                     }}
+                    onBranch={(messageId) => {
+                        branchConversation.mutate(messageId);
+                    }}
+                    isBranching={branchConversation.isPending}
                 />
             )}
 

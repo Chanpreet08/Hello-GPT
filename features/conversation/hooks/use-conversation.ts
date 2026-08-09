@@ -4,7 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { queryKeys } from "@/features/conversation/libs/query-keys";
-import { listConversations, createConversation, deleteConversation, updateConversation } from "@/features/conversation/actions/conversation-action";
+import {
+    listConversations,
+    createConversation,
+    deleteConversation,
+    updateConversation,
+    branchConversationWithMessage,
+} from "@/features/conversation/actions/conversation-action";
 
 export function useConversations() {
     return useQuery({
@@ -64,6 +70,26 @@ export function useDeleteConversation(activeId?: number) {
         },
         onError: (error) => {
             toast.error(error.message || "Failed to delete conversation");
+        },
+    });
+}
+
+export function useBranchConversation(conversationId: number) {
+    const queryClient = useQueryClient();
+    const router = useRouter();
+
+    return useMutation({
+        mutationFn: (tillMessageId: number) =>
+            branchConversationWithMessage(conversationId, tillMessageId),
+        onSuccess: (conversation) => {
+            void queryClient.invalidateQueries({
+                queryKey: queryKeys.conversations.all,
+            });
+            router.push(`/c/${conversation.id}`);
+            toast.success("Branched into a new conversation");
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to branch conversation");
         },
     });
 }
