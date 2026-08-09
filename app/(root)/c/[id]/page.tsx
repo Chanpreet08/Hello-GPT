@@ -10,13 +10,22 @@ type ConversationPageProps = {
 const page = async ({ params }: ConversationPageProps) => {
     const { id } = await params;
 
-    try {
-        await getConversation(Number(id));
-    } catch {
+    const conversationId = Number(id);
+    if (!Number.isFinite(conversationId)) {
         notFound();
     }
 
-    const initialMessages = await loadChatMessages(Number(id));
+    try {
+        await getConversation(conversationId);
+    } catch (error) {
+        // Only treat missing conversations as 404 — auth/DB errors should surface.
+        if (error instanceof Error && error.message === "Conversation not found") {
+            notFound();
+        }
+        throw error;
+    }
+
+    const initialMessages = await loadChatMessages(conversationId);
     return (
         <ConversationView
           key={id}

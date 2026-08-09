@@ -52,8 +52,8 @@ export async function listConversations() {
 
 export async function getConversation(id: number) {
     const user = await requireUser();
-    const conversation = await prisma.conversation.findUnique({
-        where: { id: id, userId: user.id },
+    const conversation = await prisma.conversation.findFirst({
+        where: { id, userId: user.id },
     });
 
     if (!conversation) {
@@ -93,7 +93,7 @@ export async function updateConversation(id: number, data: { title?: string, isP
             },
         });
         revalidatePath('/');
-        revalidatePath(`/conversation/${id}`);
+        revalidatePath(`/c/${id}`);
         return conversation;
     }
     catch (error) {

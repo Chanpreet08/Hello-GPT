@@ -6,5 +6,5 @@ const page = async () => {
   redirect(`/c/${conversationId}`);
 }
 
-
 export default page;
+

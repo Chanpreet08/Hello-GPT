@@ -27,7 +27,7 @@ export function useCreateConversation() {
         mutationFn: (title: string) => createConversation(title),
         onSuccess: (conversation) => {
             queryClient.invalidateQueries({ queryKey: queryKeys.conversations.all });
-            router.push(`/conversation/${conversation.id}`);
+            router.push(`/c/${conversation.id}`);
             toast.success("Conversation created successfully");
         },
         onError: (error) => {
