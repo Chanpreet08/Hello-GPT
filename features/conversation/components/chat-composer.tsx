@@ -26,7 +26,7 @@ type ChatComposerProps = {
 export function ChatComposer({
   onSend,
   isSending = false,
-  placeholder = "Message ChaiGPT…",
+  placeholder = "Ask HelloGPT anything...",
   className,
   autoFocus = false,
 }: ChatComposerProps) {
@@ -90,7 +90,7 @@ export function ChatComposer({
         </InputGroupAddon>
       </InputGroup>
       <p className="mt-2 text-center text-xs text-muted-foreground">
-        HelloGPT can make mistakes. Check important info.
+        HelloGPT can make mistakes.
       </p>
     </form>
   );
