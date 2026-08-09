@@ -13,6 +13,8 @@ import {
   GlobeIcon,
   WrenchIcon,
   RefreshCwIcon,
+  GitBranchIcon,
+  PenLineIcon,
 } from "lucide-react";
 import { getToolLabel } from "@/features/ai/utils/tool-labels";
 
@@ -22,11 +24,14 @@ import {
 } from "@/components/ai-elements/conversation";
 import {
   Message,
+  MessageAction,
+  MessageActions,
   MessageContent,
   MessageResponse,
 } from "@/components/ai-elements/message";
 import { Loader } from "@/components/ai-elements/loader";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 /** Extracts plain text from a `UIMessage` by joining all text parts. */
 function getMessageText(message: UIMessage) {
@@ -99,6 +104,8 @@ type ChatMessagesProps = {
   status: ChatStatus;
   error?: Error;
   onRetry?: () => void;
+  onBranch?: (messageId: number) => void;
+  isBranching?: boolean;
 };
 
 /**
@@ -110,6 +117,8 @@ export function ChatMessages({
   status,
   error,
   onRetry,
+  onBranch,
+  isBranching = false,
 }: ChatMessagesProps) {
   const isBusy = status === "submitted" || status === "streaming";
   const lastMessage = messages.at(-1);
@@ -146,6 +155,12 @@ export function ChatMessages({
         lastAssistantText.length === 0 &&
         !lastHasToolParts));
 
+  // Writing indicator while tokens are streaming into the last assistant message.
+  const showWritingIndicator =
+    status === "streaming" &&
+    lastMessage?.role === "assistant" &&
+    lastAssistantText.length > 0;
+
   const showRetry =
     !isBusy &&
     Boolean(onRetry) &&
@@ -167,6 +182,13 @@ export function ChatMessages({
           if (isStreamingEmptyAssistant) {
             return null;
           }
+
+          const numericId = Number(message.id);
+          const canBranch =
+            Boolean(onBranch) &&
+            !isBusy &&
+            Number.isFinite(numericId) &&
+            (text.length > 0 || toolParts.length > 0);
 
           return (
             <Message key={message.id} from={message.role}>
@@ -199,8 +221,36 @@ export function ChatMessages({
                   {text.length > 0 ? (
                     <MessageResponse>{text}</MessageResponse>
                   ) : null}
+
+                  {message.id === lastMessage?.id && showWritingIndicator ? (
+                    <div
+                      className="mt-1 flex items-center gap-1.5 text-muted-foreground"
+                      aria-live="polite"
+                      aria-label="Writing"
+                    >
+                      <PenLineIcon className="size-3.5 animate-pulse" />
+                      <span className="text-xs">Writing…</span>
+                    </div>
+                  ) : null}
                 </div>
               </MessageContent>
+
+              {canBranch ? (
+                <MessageActions
+                  className={
+                    message.role === "user" ? "justify-end opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100" : "opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
+                  }
+                >
+                  <MessageAction
+                    tooltip="Branch from here"
+                    label="Branch conversation"
+                    disabled={isBranching}
+                    onClick={() => onBranch?.(numericId)}
+                  >
+                    {isBranching ? <Spinner /> : <GitBranchIcon />}
+                  </MessageAction>
+                </MessageActions>
+              ) : null}
             </Message>
           );
         })}
