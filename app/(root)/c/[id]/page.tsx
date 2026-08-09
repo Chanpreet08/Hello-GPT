@@ -1,4 +1,3 @@
-import React from 'react'
 import { getConversation } from '@/features/conversation/actions/conversation-action'
 import { notFound } from 'next/navigation'
 import { loadChatMessages } from '@/features/ai/actions/chat-store'
@@ -13,7 +12,7 @@ const page = async ({ params }: ConversationPageProps) => {
 
     try {
         await getConversation(Number(id));
-    } catch (error) {
+    } catch {
         notFound();
     }
 

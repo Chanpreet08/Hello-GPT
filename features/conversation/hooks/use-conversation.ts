@@ -38,7 +38,6 @@ export function useCreateConversation() {
 
 export function useUpdateConversation() {
     const queryClient = useQueryClient();
-    const router = useRouter();
 
     return useMutation({
         mutationFn: ({ id, title, isPinned, isArchived }: { id: number, title?: string, isPinned?: boolean, isArchived?: boolean }) => updateConversation(id, { title, isPinned, isArchived }),

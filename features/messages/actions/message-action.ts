@@ -15,14 +15,16 @@ export type MessageListItem = {
     content: string;
     createdAt: Date;
     updatedAt: Date;
-    userId: number;
 }
 
 export async function listMessages(conversationId: number) {
     const user = await requireUser();
 
     const messages = await prisma.message.findMany({
-        where: { conversationId: conversationId, userId: user.id },
+        where: {
+            conversationId,
+            conversation: { userId: user.id },
+        },
         orderBy: { createdAt: 'asc' },
         select: {
             id: true,
@@ -32,7 +34,6 @@ export async function listMessages(conversationId: number) {
             content: true,
             createdAt: true,
             updatedAt: true,
-            userId: true,
         },
     });
 
@@ -48,17 +49,25 @@ export async function createMessage(conversationId: number, content: string) {
         throw new Error("Message cannot be empty");
     }
 
+    const conversation = await prisma.conversation.findFirst({
+        where: { id: conversationId, userId: user.id },
+        select: { id: true },
+    });
+
+    if (!conversation) {
+        throw new Error("Conversation not found");
+    }
+
     const message = await prisma.message.create({
-        data: { 
-            conversationId: conversationId,
+        data: {
+            conversationId,
             role: MessageRole.USER,
             content: trimmedMessage,
             status: MessageStatus.COMPLETED,
-            userId: user.id,
         },
     });
 
-    revalidatePath(`/conversation/${conversationId}`);
+    revalidatePath(`/c/${conversationId}`);
 
     return message;
 }
@@ -71,13 +80,25 @@ export async function updateMessage(messageId: number, content: string) {
         throw new Error("Message cannot be empty");
     }
 
+    const existing = await prisma.message.findFirst({
+        where: {
+            id: messageId,
+            conversation: { userId: user.id },
+        },
+        select: { id: true, conversationId: true },
+    });
+
+    if (!existing) {
+        throw new Error("Message not found");
+    }
+
     try {
         const message = await prisma.message.update({
-        where: { id: messageId, userId: user.id },
-            data: { content: trimmedMessage},
+            where: { id: existing.id },
+            data: { content: trimmedMessage },
         });
 
-        revalidatePath(`/conversation/${message.conversationId}`);
+        revalidatePath(`/c/${message.conversationId}`);
         return message;
     }
     catch (error) {
@@ -91,9 +112,21 @@ export async function updateMessage(messageId: number, content: string) {
 export async function deleteMessage(messageId: number) {
     const user = await requireUser();
 
+    const existing = await prisma.message.findFirst({
+        where: {
+            id: messageId,
+            conversation: { userId: user.id },
+        },
+        select: { id: true, conversationId: true },
+    });
+
+    if (!existing) {
+        throw new Error("Message could not be deleted");
+    }
+
     try {
-        const message = await prisma.message.delete({ where: { id: messageId, userId: user.id } });
-        revalidatePath(`/conversation/${message.conversationId}`);
+        const message = await prisma.message.delete({ where: { id: existing.id } });
+        revalidatePath(`/c/${message.conversationId}`);
         return message;
     }
     catch (error) {
@@ -101,11 +134,12 @@ export async function deleteMessage(messageId: number) {
             throw new Error('Message could not be deleted');
         }
         throw error;
-    }}
+    }
+}
 
-    export async function getMessageId(): Promise<number> {
-        const rows = await prisma.$queryRaw<Array<{ nextval: bigint }>>`
-          SELECT nextval(pg_get_serial_sequence('"Message"', 'id')) AS nextval
-        `;
-        return Number(rows[0].nextval);
-      }
+export async function getMessageId(): Promise<number> {
+    const rows = await prisma.$queryRaw<Array<{ nextval: bigint }>>`
+      SELECT nextval(pg_get_serial_sequence('"Message"', 'id')) AS nextval
+    `;
+    return Number(rows[0].nextval);
+}
