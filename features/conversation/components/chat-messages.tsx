@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   getToolName,
   isTextUIPart,
@@ -9,6 +10,7 @@ import {
 } from "ai";
 import {
   CheckIcon,
+  CopyIcon,
   SearchIcon,
   GlobeIcon,
   WrenchIcon,
@@ -16,6 +18,7 @@ import {
   GitBranchIcon,
   PenLineIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 import { getToolLabel } from "@/features/ai/utils/tool-labels";
 
 import {
@@ -125,8 +128,23 @@ export function ChatMessages({
   onBranch,
   isBranching = false,
 }: ChatMessagesProps) {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const isBusy = status === "submitted" || status === "streaming";
   const lastMessage = messages.at(-1);
+
+  const handleCopy = async (messageId: string, content: string) => {
+    if (!content) return;
+
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedId(messageId);
+      window.setTimeout(() => {
+        setCopiedId((current) => (current === messageId ? null : current));
+      }, 2000);
+    } catch {
+      toast.error("Failed to copy message");
+    }
+  };
   const lastAssistantText =
     lastMessage?.role === "assistant" ? getMessageText(lastMessage) : "";
   const lastHasToolParts =
@@ -240,20 +258,29 @@ export function ChatMessages({
                 </div>
               </MessageContent>
 
-              {canBranch ? (
+              {text.length > 0 || canBranch ? (
                 <MessageActions
-                  className={
-                    message.role === "user" ? "justify-end opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100" : "opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
-                  }
+                  className={message.role === "user" ? "justify-end" : undefined}
                 >
-                  <MessageAction
-                    tooltip="Branch from here"
-                    label="Branch conversation"
-                    disabled={isBranching}
-                    onClick={() => onBranch?.(numericId)}
-                  >
-                    {isBranching ? <Spinner /> : <GitBranchIcon />}
-                  </MessageAction>
+                  {text.length > 0 ? (
+                    <MessageAction
+                      tooltip={copiedId === message.id ? "Copied" : "Copy message"}
+                      label="Copy message"
+                      onClick={() => handleCopy(message.id, text)}
+                    >
+                      {copiedId === message.id ? <CheckIcon /> : <CopyIcon />}
+                    </MessageAction>
+                  ) : null}
+                  {canBranch ? (
+                    <MessageAction
+                      tooltip="Branch from here"
+                      label="Branch conversation"
+                      disabled={isBranching}
+                      onClick={() => onBranch?.(numericId)}
+                    >
+                      {isBranching ? <Spinner /> : <GitBranchIcon />}
+                    </MessageAction>
+                  ) : null}
                 </MessageActions>
               ) : null}
             </Message>
