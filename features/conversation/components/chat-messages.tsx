@@ -41,10 +41,16 @@ function getMessageText(message: UIMessage) {
     .join("");
 }
 
-function getToolIcon(name: string) {
-  if (name === "webSearch") return SearchIcon;
-  if (name === "webExtract") return GlobeIcon;
-  return WrenchIcon;
+function ToolIcon({
+  name,
+  className,
+}: {
+  name: string;
+  className?: string;
+}) {
+  if (name === "webSearch") return <SearchIcon className={className} />;
+  if (name === "webExtract") return <GlobeIcon className={className} />;
+  return <WrenchIcon className={className} />;
 }
 
 function ToolCallStatus({
@@ -58,7 +64,6 @@ function ToolCallStatus({
   query?: string;
   errorText?: string;
 }) {
-  const Icon = getToolIcon(name);
   const isDone = state === "output-available";
   const isError = state === "output-error" || state === "output-denied";
   const isRunning = !isDone && !isError;
@@ -76,7 +81,7 @@ function ToolCallStatus({
       ) : isDone ? (
         <CheckIcon className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
       ) : (
-        <Icon className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+        <ToolIcon name={name} className="mt-0.5 size-3.5 shrink-0 text-destructive" />
       )}
       <div className="min-w-0">
         <p className={isError ? "font-medium text-destructive" : "font-medium text-foreground/80"}>
