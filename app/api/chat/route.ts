@@ -5,6 +5,8 @@ import { loadChatMessages, saveChatMessages } from "@/features/ai/actions/chat-s
 import { getChatModel } from "@/features/ai/utils/model";
 import { getMessageId } from "@/features/messages/actions/message-action";
 import { getTools } from "@/features/ai/utils/tools";
+import { getSystemPrompt } from "@/features/ai/utils/prompt";
+
 
 export async function POST(request: Request) {
 
@@ -17,7 +19,7 @@ export async function POST(request: Request) {
             return new Response("Missing conversationId or messages", { status: 400 });
         }
 
-        const conversation = await getConversation(conversationId);
+    const conversation = await getConversation(conversationId);
         const previousMessages = await loadChatMessages(conversation.id);
 
         const alreadysaved = previousMessages.some(m => m.id.toString() === message.id.toString());
@@ -34,7 +36,7 @@ export async function POST(request: Request) {
         
         const result = streamText({
             model: getChatModel(conversation.model),
-            system: conversation.systemPrompt ?? "You are a helpful assistant. You can use the webSearch and webExtract tools to search the web and extract information from websites. Your output should be very concise and to the point.",
+            system: conversation.systemPrompt ?? await getSystemPrompt(),
             messages: await convertToModelMessages(messages),
             tools: {
                 ...getTools(),
